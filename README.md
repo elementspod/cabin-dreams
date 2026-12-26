@@ -20,10 +20,10 @@ There are no codes or online payments. A guest can write who they are or who ref
 
 1. The site asks the script for open weeks. The script reads the Airbnb (and Vrbo) calendars live, with a 5-minute cache.
 2. A request checks those calendars again, then puts a 48-hour hold in the "Cabin Dreams direct bookings" Google Calendar.
-3. Airbnb and Vrbo import that calendar and block the dates. Airbnb does this about every 3 hours.
+3. Airbnb and Vrbo import that calendar and block the dates. This can take Airbnb 4 hours or more.
 4. The owners get an email with a link to confirm or decline. Confirming checks Airbnb and Vrbo once more.
 5. Every 15 minutes the script ends old holds and emails the owners if a direct booking overlaps an Airbnb or Vrbo reservation.
 
-**Remaining gap:** until Airbnb imports a new hold, someone could still book that week there. Refreshing the connected calendar in Airbnb after each request closes the gap.
+**Remaining gap:** until Airbnb imports a new hold, someone could still book that week there. Pressing Refresh on the connected calendar of both Airbnb listings after each request closes the gap.
 
 Never commit the calendar addresses. Anyone who has one can read that calendar.

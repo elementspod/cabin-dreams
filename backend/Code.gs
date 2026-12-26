@@ -225,8 +225,8 @@ function requestBooking(raw) {
       '<p><b>' + esc(r.name) + '</b> asked for <b>' + weekText(r) + '</b>.</p>' + detailsHtml(r) + '<p>' + returningText(r) + '.</p>' +
       '<p><a href="' + reviewUrl(r) + '">Review this request</a> to confirm or decline it. ' +
       'The week is held for ' + SETTINGS.holdHours + ' hours.</p>' +
-      '<p>Airbnb can take about 3 hours to pick up the hold. To close the gap now, open the ' +
-      'Airbnb calendar, find the connected calendar and refresh it.</p>', r.email);
+      '<p>Airbnb can take 4 hours or more to pick up the hold. To close the gap now, open the calendar ' +
+      'of <b>both</b> Airbnb listings, find "Website direct bookings" and press Refresh.</p>', r.email);
     emailGuest(r, 'We got your request for ' + weekText(r),
       '<p>Hi ' + esc(r.name) + ',</p><p>Thanks for asking about Cabin Dreams. We are holding ' +
       weekText(r) + ' for you and will reply within ' + SETTINGS.holdHours +
