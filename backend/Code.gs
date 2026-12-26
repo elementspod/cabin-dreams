@@ -11,10 +11,9 @@ const SETTINGS = {
   calendarName: 'Cabin Dreams direct bookings',
   sheetName: 'Bookings',
   holdHours: 48,
-  weeklyPrice: 3500,
-  guestCabinPrice: 1000,
-  fridayPrice: 3000,       // 6 nights, Friday to Thursday
-  fridayGuestCabinPrice: 860,
+  // thursday is 7 nights, friday is 6 nights. Both leave on Thursday.
+  prices: { thursday: { main: 3600, both: 4630 }, friday: { main: 3090, both: 3970 } },
+  returningPrices: { thursday: { main: 3400, both: 4370 }, friday: { main: 2910, both: 3740 } },
   maxGuests: 6,
   guestCabinGuests: 4,
   firstWeek: '2027-07-01', // a Thursday
@@ -102,8 +101,7 @@ function cleanRequest(raw, s) {
   return {
     start: friday ? addDays(week.start, 1) : week.start, end: week.end, guestCabin: guestCabin, guests: guests,
     name: name, email: email, phone: text(raw.phone, 40), message: text(raw.message, 1500),
-    total: friday ? s.fridayPrice + (guestCabin ? s.fridayGuestCabinPrice : 0)
-      : s.weeklyPrice + (guestCabin ? s.guestCabinPrice : 0)
+    total: s.prices[friday ? 'friday' : 'thursday'][guestCabin ? 'both' : 'main']
   };
 }
 
@@ -118,7 +116,7 @@ function esc(v) {
 /* ---------- Web app ---------- */
 
 function doGet() {
-  return json(function () { return { ok: true, fridays: true, weeks: getAvailability() }; });
+  return json(function () { return { ok: true, fridays: true, prices: SETTINGS.prices, weeks: getAvailability() }; });
 }
 
 function doPost(e) {
@@ -224,7 +222,7 @@ function requestBooking(raw) {
     CacheService.getScriptCache().remove('weeks');
 
     emailOwners('Booking request: ' + weekText(r) + ', ' + r.name,
-      '<p><b>' + esc(r.name) + '</b> asked for <b>' + weekText(r) + '</b>.</p>' + detailsHtml(r) +
+      '<p><b>' + esc(r.name) + '</b> asked for <b>' + weekText(r) + '</b>.</p>' + detailsHtml(r) + '<p>' + returningText(r) + '.</p>' +
       '<p><a href="' + reviewUrl(r) + '">Review this request</a> to confirm or decline it. ' +
       'The week is held for ' + SETTINGS.holdHours + ' hours.</p>' +
       '<p>Airbnb can take about 3 hours to pick up the hold. To close the gap now, open the ' +
@@ -267,7 +265,7 @@ function reviewInfo(id, key, note) {
   return {
     ok: true, note: note, status: b.status, week: weekText(b), name: b.name, email: b.email,
     phone: b.phone, guests: b.guests, cabins: b.guestCabin ? 'Main cabin and guest cabin' : 'Main cabin only',
-    total: '$' + Number(b.total).toLocaleString('en-CA') + ' CAD', message: b.message
+    total: '$' + Number(b.total).toLocaleString('en-CA') + ' CAD (' + returningText(b) + ')', message: b.message
   };
 }
 
@@ -286,7 +284,8 @@ function decide(id, key, answer) {
       emailGuest(b, 'Your week at Cabin Dreams is confirmed: ' + weekText(b),
         '<p>Hi ' + esc(b.name) + ',</p><p>Your booking is confirmed for <b>' + weekText(b) +
         '</b>. Check-in is from 4 PM and checkout is by 11 AM.</p>' + detailsHtml(b) +
-        '<p>We will email you separately with how to pay by Interac e-Transfer.</p>');
+        '<p>We will email you separately with how to pay by Interac e-Transfer. ' +
+        'If you have a returning guest or referral discount, we will take it off there.</p>');
       return 'Confirmed. ' + b.name + ' has been emailed. Now send them the payment details.';
     }
     closeBooking(b, 'declined');
@@ -404,6 +403,13 @@ function detailsHtml(b) {
   return '<ul><li>Main cabin' + (b.guestCabin ? ' and guest cabin' : ' only') + '</li><li>Total: $' +
     Number(b.total).toLocaleString('en-CA') + ' CAD</li><li>Guests: ' + esc(b.guests) + '</li>' +
      (b.message ? '<li>Message: ' + esc(b.message) + '</li>' : '') + '</ul>';
+}
+
+/** The discount is the owners' call, so only they see it. The guest names who referred them in the message. */
+function returningText(b) {
+  const nights = b.start === addDays(b.end, -6) ? 'friday' : 'thursday';
+  return 'For a returning or referred guest: $' +
+    SETTINGS.returningPrices[nights][b.guestCabin ? 'both' : 'main'].toLocaleString('en-CA') + ' CAD';
 }
 
 function emailOwners(subject, html, replyTo) {

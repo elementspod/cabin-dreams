@@ -4,6 +4,10 @@
   const $ = id => document.getElementById(id);
   const money = n => '$' + n.toLocaleString('en-CA');
   let weeks = [];
+  let prices = {
+    thursday: { main: cfg.weeklyPrice, both: cfg.weeklyPrice + cfg.guestCabinPrice },
+    friday: { main: cfg.fridayPrice, both: cfg.fridayPrice + cfg.fridayGuestCabinPrice }
+  };
 
   // Dates are calendar days, so all date maths stays in UTC.
   const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
@@ -22,6 +26,9 @@
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
     $('arrive').hidden = !data.fridays; // an older booking script only takes Thursdays
+    if (data.fridays) $('weeks-title').textContent = 'Summer 2027, checkout on Thursday';
+    if (data.prices) prices = data.prices;
+    for (const el of document.querySelectorAll('[data-price]')) el.textContent = money(prices.thursday[el.dataset.price]);
     return data.weeks;
   }
 
@@ -29,8 +36,24 @@
 
   const friday = () => !$('arrive').hidden && $('friday').checked;
   const arrival = week => friday() ? addDays(week.start, 1) : week.start;
-  const price = both => friday() ? cfg.fridayPrice + (both ? cfg.fridayGuestCabinPrice : 0)
-    : cfg.weeklyPrice + (both ? cfg.guestCabinPrice : 0);
+  const price = both => prices[friday() ? 'friday' : 'thursday'][both ? 'both' : 'main'];
+
+  // Apps Script accepts plain text posts from other sites without a preflight request.
+  async function post(body) {
+    const res = await fetch(cfg.bookingUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    return data;
+  }
+
+  function message() {
+    const known = $('referred').value.trim();
+    return (known ? `Stayed before, or referred by: ${known}\n` : '') + $('message').value;
+  }
 
   function drawWeeks() {
     const keep = chosenWeek()?.start;
@@ -96,7 +119,7 @@
         `Name: ${$('name').value}`,
         `Email: ${$('email').value}`,
         `Phone: ${$('phone').value}`,
-        '', $('message').value
+        '', message()
       ].join('\r\n');
       location.href = `mailto:${cfg.email}?subject=${encodeURIComponent('Booking request: ' + text)}&body=${encodeURIComponent(body)}`;
       show(`Your email app should open with the request written out. Please press send there. If nothing opens, email ${cfg.email}.`, 'good');
@@ -105,24 +128,17 @@
     $('send').disabled = true;
     show('Sending your request…', '');
     try {
-      // Plain text keeps this a simple request, which Apps Script accepts from other sites.
-      const res = await fetch(cfg.bookingUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          start: week.start,
-          arrive: friday() ? 'friday' : 'thursday',
-          guestCabin: $('bothCabins').checked,
-          guests: Number($('guests').value),
-          name: $('name').value,
-          email: $('email').value,
-          phone: $('phone').value,
-          message: $('message').value,
-          website: $('website').value
-        })
+      await post({
+        start: week.start,
+        arrive: friday() ? 'friday' : 'thursday',
+        guestCabin: $('bothCabins').checked,
+        guests: Number($('guests').value),
+        name: $('name').value,
+        email: $('email').value,
+        phone: $('phone').value,
+        message: message(),
+        website: $('website').value
       });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error);
       $('form').reset();
       show(`Thank you. We are holding ${text} for you and will email you within 48 hours.`, 'good');
     } catch (err) {

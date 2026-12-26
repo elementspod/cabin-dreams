@@ -2,8 +2,8 @@
 
 A one-page site that takes direct booking requests, with availability kept in step with Airbnb and Vrbo.
 
-- `site/` is the website. It has no build step. Prices and weeks shown are in `site/config.js`.
-- `backend/` is a Google Apps Script that runs in the cabin's Google account. Its prices and weeks are at the top of `Code.gs` and must match `site/config.js`.
+- `site/` is the website. It has no build step. The weeks are in `site/config.js`. Its prices are only a fallback: the site shows the prices the script sends.
+- `backend/` is a Google Apps Script that runs in the cabin's Google account. Prices and weeks are at the top of `Code.gs`. The weeks must match `site/config.js`.
 - `SETUP.md` covers connecting the calendars.
 
 `bookingUrl` in `site/config.js` is the script's web app address. If it is empty, the form writes an email to the owners and shows no availability.
@@ -11,6 +11,10 @@ A one-page site that takes direct booking requests, with availability kept in st
 Owners confirm or decline on `site/review.html`, from the link in the booking email. If the site's address changes, update `siteUrl` in `backend/Code.gs`. After any change to `Code.gs`, paste it into the script, then use Deploy > Manage deployments > Edit > New version, which keeps the same address. Pushing to `main` publishes `site/` through GitHub Pages.
 
 Run the tests with `node --test test/*.test.js`.
+
+## Returning and referred guests
+
+There are no codes or online payments. A guest can write who they are or who referred them, which arrives at the top of their message. The owners' email and review page show the discounted total (`returningPrices` in `Code.gs`), and the owners take the discount off when they send the payment details.
 
 ## How the calendars stay in step
 

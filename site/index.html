@@ -69,7 +69,7 @@
     <h2>Good to know</h2>
     <ul>
       <li>There is no wifi</li>
-      <li>Summer weeks run Thursday to Thursday</li>
+      <li>Checkout is on Thursday in summer</li>
       <li>Check-in from 4 PM, checkout by 11 AM</li>
       <li>Quiet hours are 10 PM to 8 AM</li>
       <li>No smoking inside</li>
@@ -84,7 +84,7 @@
   <div>
     <h2>Bring four more</h2>
     <p>The guest cabin sits across the fire pit from the main cabin. It is newly renovated, with two bedrooms, one with a queen bed and one with a bunk bed. It has a kitchen and its own bathroom with a shower.</p>
-    <p>It is only rented together with the main cabin. <b>Both cabins are $4,500 a week</b> for up to 10 guests.</p>
+    <p>It is only rented together with the main cabin. <b>Both cabins are <span data-price="both">$4,500</span> a week</b> for up to 10 guests.</p>
   </div>
   <div class="rooms">
     <img src="img/guest-living.jpg" alt="Guest cabin living room with leather sofas and tall windows" loading="lazy">
@@ -96,10 +96,10 @@
 
 <section id="book" class="band book">
   <h2>Choose your week</h2>
-  <p class="lead">In July and August 2027, the main cabin is $3,500 a week for up to 6 guests. For 7 to 10 guests you get both cabins, for $4,500 a week. Booking with us directly means no booking site service fee.</p>
+  <p class="lead">In July and August 2027, the main cabin is <span data-price="main">$3,500</span> a week for up to 6 guests. For 7 to 10 guests you get both cabins, for <span data-price="both">$4,500</span> a week. Booking with us directly means no booking site service fee.</p>
   <form id="form">
     <fieldset>
-      <legend>Summer 2027, Thursday to Thursday</legend>
+      <legend id="weeks-title">Summer 2027, Thursday to Thursday</legend>
       <div id="weeks"></div>
       <p id="weeks-note" role="status"></p>
     </fieldset>
@@ -116,6 +116,7 @@
       <label>Name <input id="name" autocomplete="name" maxlength="100" required></label>
       <label>Email <input type="email" id="email" autocomplete="email" maxlength="150" required></label>
       <label>Phone (optional) <input type="tel" id="phone" autocomplete="tel" maxlength="40"></label>
+      <label class="wide">Stayed before, or referred by a past guest? Tell us who (optional) <input id="referred" maxlength="100" autocomplete="off" aria-describedby="referred-note"><small id="referred-note">We take a discount off when we send your payment details.</small></label>
       <label class="wide">Questions, or hoping to bring a dog? Ask here (optional) <textarea id="message" rows="3" maxlength="1500"></textarea></label>
       <label class="trap" aria-hidden="true">Website <input id="website" tabindex="-1" autocomplete="off"></label>
       <div class="wide total">
