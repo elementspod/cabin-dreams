@@ -39,7 +39,6 @@ function makeApp() {
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { flush() {}, getActive: () => ({ getSheetByName: () => sheet }) },
     MailApp: { sendEmail: m => mail.push(m) },
-    ScriptApp: { getService: () => ({ getUrl: () => 'https://example.test/exec' }) },
     Session: { getScriptTimeZone: () => 'America/Winnipeg' },
     Utilities: {
       getUuid: () => crypto.randomUUID(),
@@ -183,4 +182,20 @@ test('guest text cannot become a formula or HTML, and review links need the righ
   assert.equal(app.rows[1][7], "'=1+1");
   assert.ok(app.mail.every(m => !m.htmlBody.includes('<img')));
   assert.throws(() => app.ctx.decide(app.rows[1][0], 'wrong', 'confirmed'), /not valid/);
+});
+
+test('the emailed review link shows the request and takes an answer', () => {
+  const app = makeApp();
+  app.ask({ guestCabin: true, guests: 9 });
+  const link = app.mail[0].htmlBody.match(/review\.html#([^"]+)"/)[1];
+  const [review, key] = link.split('/').map(decodeURIComponent);
+  const post = body => app.ctx.doPost({ postData: { contents: JSON.stringify(body) } });
+  const shown = post({ review, key });
+  assert.equal(shown.status, 'requested');
+  assert.equal(shown.total, '$4,500 CAD');
+  assert.equal(app.status(1), 'requested');
+  assert.equal(post({ review, key: 'wrong', answer: 'confirmed' }).ok, false);
+  assert.equal(app.status(1), 'requested');
+  assert.equal(post({ review, key, answer: 'confirmed' }).status, 'confirmed');
+  assert.equal(app.status(1), 'confirmed');
 });

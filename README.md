@@ -6,7 +6,9 @@ A one-page site that takes direct booking requests, with availability kept in st
 - `backend/` is a Google Apps Script that runs in the cabin's Google account. Its prices and weeks are at the top of `Code.gs` and must match `site/config.js`.
 - `SETUP.md` covers connecting the calendars.
 
-Until `bookingUrl` is set in `site/config.js`, the form writes an email to the owners and shows no availability. Pushing to `main` publishes `site/` through GitHub Pages.
+`bookingUrl` in `site/config.js` is the script's web app address. If it is empty, the form writes an email to the owners and shows no availability.
+
+Owners confirm or decline on `site/review.html`, from the link in the booking email. If the site's address changes, update `siteUrl` in `backend/Code.gs`. After any change to `Code.gs`, paste it into the script, then use Deploy > Manage deployments > Edit > New version, which keeps the same address. Pushing to `main` publishes `site/` through GitHub Pages.
 
 Run the tests with `node --test test/*.test.js`.
 

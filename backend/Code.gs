@@ -7,6 +7,7 @@
 
 const SETTINGS = {
   ownerEmails: ['cabindreams19@gmail.com'],
+  siteUrl: 'https://elementspod.github.io/cabin-dreams/',
   calendarName: 'Cabin Dreams direct bookings',
   sheetName: 'Bookings',
   holdHours: 48,
@@ -112,9 +113,7 @@ function esc(v) {
 
 /* ---------- Web app ---------- */
 
-function doGet(e) {
-  const p = (e && e.parameter) || {};
-  if (p.review) return reviewPage(p.review, p.key);
+function doGet() {
   return json(function () { return { ok: true, weeks: getAvailability() }; });
 }
 
@@ -122,6 +121,10 @@ function doPost(e) {
   return json(function () {
     const raw = JSON.parse(e.postData.contents);
     if (raw.website) return { ok: true }; // hidden field that only bots fill in
+    if (raw.review) {
+      const note = raw.answer ? decide(raw.review, raw.key, raw.answer) : '';
+      return reviewInfo(raw.review, raw.key, note);
+    }
     return requestBooking(raw);
   });
 }
@@ -243,7 +246,9 @@ function reviewKey(id) {
 }
 
 function reviewUrl(b) {
-  return ScriptApp.getService().getUrl() + '?review=' + b.id + '&key=' + encodeURIComponent(reviewKey(b.id));
+  // The site's own page, because Google's web app pages fail for people signed in to two accounts.
+  // The part after # is not sent to the web server.
+  return SETTINGS.siteUrl + 'review.html#' + b.id + '/' + encodeURIComponent(reviewKey(b.id));
 }
 
 function findBooking(id, key) {
@@ -253,32 +258,16 @@ function findBooking(id, key) {
   return b;
 }
 
-function reviewPage(id, key) {
-  let body;
-  try {
-    const b = findBooking(id, key);
-    body = '<h1>' + weekText(b) + '</h1><p>' + esc(b.name) + ', ' + esc(b.email) + ' ' + esc(b.phone) +
-      '</p>' + detailsHtml(b);
-    if (b.status === 'requested') {
-      // Buttons, not links: mail scanners open links on their own.
-      body += '<p id="out"><button onclick="go(\'confirmed\')">Confirm booking</button> ' +
-        '<button onclick="go(\'declined\')">Decline</button></p><script>' +
-        'function go(a){const o=document.getElementById("out");o.textContent="Working…";' +
-        'google.script.run.withSuccessHandler(t=>o.textContent=t).withFailureHandler(e=>o.textContent=e.message)' +
-        '.decide(' + JSON.stringify(id) + ',' + JSON.stringify(key) + ',a)}</script>';
-    } else {
-      body += '<p>Status: ' + esc(b.status) + '</p>';
-    }
-  } catch (err) {
-    body = '<p>' + esc(err.message) + '</p>';
-  }
-  return HtmlService.createHtmlOutput('<style>body{font:17px/1.5 sans-serif;max-width:560px;margin:24px auto;' +
-    'padding:0 16px}button{font:inherit;padding:12px 18px}</style>' + body)
-    .setTitle('Cabin Dreams booking')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+function reviewInfo(id, key, note) {
+  const b = findBooking(id, key);
+  return {
+    ok: true, note: note, status: b.status, week: weekText(b), name: b.name, email: b.email,
+    phone: b.phone, guests: b.guests, cabins: b.guestCabin ? 'Main cabin and guest cabin' : 'Main cabin only',
+    total: '$' + Number(b.total).toLocaleString('en-CA') + ' CAD', message: b.message
+  };
 }
 
-/** Called by the review page's buttons. */
+/** Runs when an owner presses a button on the review page. */
 function decide(id, key, answer) {
   if (answer !== 'confirmed' && answer !== 'declined') throw new Error('Unknown answer.');
   return withLock(function () {
