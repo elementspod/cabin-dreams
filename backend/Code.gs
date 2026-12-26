@@ -7,7 +7,7 @@
 
 const SETTINGS = {
   ownerEmails: ['cabindreams19@gmail.com'],
-  siteUrl: 'https://elementspod.github.io/cabin-dreams/',
+  siteUrl: 'https://cabindreams.online/',
   calendarName: 'Cabin Dreams direct bookings',
   sheetName: 'Bookings',
   holdHours: 48,
