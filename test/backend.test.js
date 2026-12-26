@@ -34,7 +34,12 @@ function makeApp() {
     UrlFetchApp: { fetch: url => ({ getResponseCode: () => feeds[url] === null ? 503 : 200, getContentText: () => feeds[url] }) },
     CalendarApp: { getCalendarById: () => ({
       createAllDayEvent: (title, start, end) => { const id = 'e' + ++n; events[id] = { title, start, end }; return { getId: () => id }; },
-      getEventById: id => events[id] && { deleteEvent: () => { delete events[id]; } }
+      getEventById: id => events[id] && { deleteEvent: () => { delete events[id]; } },
+      getEvents: (from, to) => Object.entries(events).filter(([, e]) => e.start < to && from < e.end).map(([id, e]) => ({
+        getId: () => id, isAllDayEvent: () => !e.timed,
+        getAllDayStartDate: () => e.start, getAllDayEndDate: () => e.end,
+        getStartTime: () => e.start, getEndTime: () => e.end
+      }))
     }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     SpreadsheetApp: { flush() {}, getActive: () => ({ getSheetByName: () => sheet }) },
@@ -44,7 +49,8 @@ function makeApp() {
       getUuid: () => crypto.randomUUID(),
       computeHmacSha256Signature: (v, k) => crypto.createHmac('sha256', k).update(v).digest(),
       base64EncodeWebSafe: b => b.toString('base64url'),
-      formatDate: d => d.toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })
+      formatDate: (d, zone, format) => d.toLocaleDateString('en-CA', format === 'yyyy-MM-dd'
+        ? { year: 'numeric', month: '2-digit', day: '2-digit' } : { month: 'long', day: 'numeric' })
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) }
   });
@@ -219,4 +225,33 @@ test('only the owners see the returning guest price', () => {
   assert.match(app.mail[0].htmlBody, /returning or referred guest: \$4,300 CAD/);
   assert.doesNotMatch(app.mail[1].htmlBody, /4,300/);
   assert.match(app.mail[1].htmlBody, /\$4,600 CAD/);
+});
+
+test('an event the owners add to the calendar closes both cabins for that week only', () => {
+  const app = makeApp();
+  app.events.own = { start: new Date(2027, 6, 10), end: new Date(2027, 6, 11) };
+  assert.equal(app.weeks().weeks[1].open, false);
+  assert.equal(app.weeks().weeks[1].guestCabin, false);
+  assert.equal(app.weeks().weeks[0].open, true);
+  assert.equal(app.weeks().weeks[2].open, true);
+  assert.equal(app.ask().ok, false);
+  delete app.events.own;
+  assert.equal(app.weeks().weeks[1].open, true);
+});
+
+test('a timed event takes the nights it touches', () => {
+  const app = makeApp();
+  app.events.own = { timed: true, start: new Date(2027, 6, 14, 18), end: new Date(2027, 6, 15, 0) };
+  assert.equal(app.weeks().weeks[1].open, false);
+  assert.equal(app.weeks().weeks[2].open, true);
+  app.events.own.end = new Date(2027, 6, 15, 10);
+  assert.equal(app.weeks().weeks[2].open, false);
+});
+
+test('the script\'s own hold does not block confirming or warn of a double booking', () => {
+  const app = makeApp();
+  assert.equal(app.ask().ok, true);
+  assert.match(app.answer(1, 'confirmed'), /^Confirmed/);
+  app.ctx.checkBookings();
+  assert.equal(app.mail.some(m => /DOUBLE/.test(m.subject)), false);
 });

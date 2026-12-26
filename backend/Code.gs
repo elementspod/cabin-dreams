@@ -148,13 +148,15 @@ function getAvailability() {
   const saved = cache.get('weeks');
   if (saved) return JSON.parse(saved);
   const outside = loadOutsideCalendars();
-  const bookings = readBookings().filter(isActive);
+  const all = readBookings();
+  const bookings = all.filter(isActive);
+  const blocks = ownerBlocks(all);
   const weeks = seasonWeeks(SETTINGS).map(function (w) {
     return {
       start: w.start,
       end: w.end,
-      open: !outside.main.concat(bookings).some(function (x) { return overlaps(w, x); }),
-      guestCabin: !outside.guest.some(function (x) { return overlaps(w, x); })
+      open: !outside.main.concat(bookings, blocks).some(function (x) { return overlaps(w, x); }),
+      guestCabin: !outside.guest.concat(blocks).some(function (x) { return overlaps(w, x); })
     };
   });
   cache.put('weeks', JSON.stringify(weeks), 300);
@@ -195,7 +197,8 @@ function loadOutsideCalendars() {
 function requestBooking(raw) {
   const r = cleanRequest(raw, SETTINGS);
   return withLock(function () {
-    const active = readBookings().filter(isActive);
+    const all = readBookings();
+    const active = all.filter(isActive);
     const waiting = active.filter(function (b) { return b.status === 'requested'; });
     if (waiting.length >= SETTINGS.maxOpenRequests ||
         waiting.some(function (b) { return b.email.toLowerCase() === r.email.toLowerCase(); })) {
@@ -203,7 +206,7 @@ function requestBooking(raw) {
         SETTINGS.ownerEmails[0] + '.');
     }
     const outside = loadOutsideCalendars();
-    if (outside.main.concat(active).some(function (x) { return overlaps(r, x); })) {
+    if (outside.main.concat(active, ownerBlocks(all)).some(function (x) { return overlaps(r, x); })) {
       CacheService.getScriptCache().remove('weeks');
       throw new Error('Sorry, that week has just been taken. Please choose another.');
     }
@@ -233,6 +236,25 @@ function requestBooking(raw) {
       ' hours. Your booking is not confirmed until you hear from us.</p>' + detailsHtml(r));
     return { ok: true };
   });
+}
+
+/**
+ * Events the owners put in the direct bookings calendar by hand close both cabins. The script's
+ * own holds are left out, because the sheet covers them.
+ */
+function ownerBlocks(bookings) {
+  const ours = bookings.map(function (b) { return b.eventId; });
+  const day = function (date) { return Utilities.formatDate(date, Session.getScriptTimeZone(), 'yyyy-MM-dd'); };
+  const weeks = seasonWeeks(SETTINGS);
+  return getCalendar()
+    .getEvents(localDate(weeks[0].start), localDate(weeks[weeks.length - 1].end))
+    .filter(function (e) { return ours.indexOf(e.getId()) < 0; })
+    .map(function (e) {
+      if (e.isAllDayEvent()) return { start: day(e.getAllDayStartDate()), end: day(e.getAllDayEndDate()) };
+      // A timed event takes every night it touches. One ending at midnight stops the day before.
+      const last = new Date(Math.max(e.getEndTime().getTime() - 1, e.getStartTime().getTime()));
+      return { start: day(e.getStartTime()), end: addDays(day(last), 1) };
+    });
 }
 
 /* ---------- Owner's review page ---------- */

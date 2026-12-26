@@ -12,6 +12,10 @@ Owners confirm or decline on `site/review.html`, from the link in the booking em
 
 Run the tests with `node --test test/*.test.js`.
 
+## Blocking dates yourselves
+
+Add an event to the "Cabin Dreams direct bookings" Google Calendar. It closes both cabins for those nights on the website and, once they import it, on Airbnb.
+
 ## Returning and referred guests
 
 There are no codes or online payments. A guest can write who they are or who referred them, which arrives at the top of their message. The owners' email and review page show the discounted total (`returningPrices` in `Code.gs`), and the owners take the discount off when they send the payment details.
