@@ -1,5 +1,5 @@
-// Paste the Apps Script web app address between the quotes to turn on real bookings.
-// While it is empty the site runs as a preview with sample availability.
+// Paste the Apps Script web app address into bookingUrl to turn on real bookings.
+// While it is empty the site can't check the calendars, so the form writes an email instead.
 window.CABIN = {
   bookingUrl: '',
   email: 'cabindreams19@gmail.com',

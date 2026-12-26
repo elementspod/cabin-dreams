@@ -1,6 +1,6 @@
 {
   const cfg = window.CABIN;
-  const preview = !cfg.bookingUrl;
+  const byEmail = !cfg.bookingUrl;
   const $ = id => document.getElementById(id);
   const money = n => '$' + n.toLocaleString('en-CA');
   let weeks = [];
@@ -9,17 +9,15 @@
   const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
   const day = iso => new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 
-  function sampleWeeks() {
-    const booked = [2, 5];
-    const guestCabinTaken = [6];
+  function allWeeks() {
     return Array.from({ length: cfg.weekCount }, (_, i) => {
       const start = addDays(cfg.firstWeek, i * 7);
-      return { start, end: addDays(start, 7), open: !booked.includes(i), guestCabin: !guestCabinTaken.includes(i) };
+      return { start, end: addDays(start, 7), open: true, guestCabin: true };
     });
   }
 
   async function loadWeeks() {
-    if (preview) return sampleWeeks();
+    if (byEmail) return allWeeks();
     const res = await fetch(cfg.bookingUrl);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
@@ -38,7 +36,7 @@
       Object.assign(radio, { type: 'radio', name: 'week', value: w.start, id: 'week-' + w.start, disabled: !w.open, required: true });
       radio.checked = w.open && w.start === keep;
       dates.textContent = `${day(w.start)} to ${day(w.end)}`;
-      price.textContent = w.open ? 'Open' : 'Booked';
+      price.textContent = byEmail ? '' : w.open ? 'Open' : 'Booked';
       label.className = w.open ? '' : 'taken';
       label.append(radio, dates, price);
       return label;
@@ -67,7 +65,8 @@
   async function refresh() {
     try {
       weeks = await loadWeeks();
-      $('weeks-note').textContent = weeks.some(w => w.open) ? '' : 'Every summer week is booked. Email us about other dates.';
+      $('weeks-note').textContent = byEmail ? 'Some weeks may already be booked. We will check yours and reply by email.'
+        : weeks.some(w => w.open) ? '' : 'Every summer week is booked. Email us about other dates.';
       $('send').disabled = false;
       drawWeeks();
     } catch (err) {
@@ -81,8 +80,18 @@
     event.preventDefault();
     const week = chosenWeek();
     const text = `${day(week.start)} to ${day(week.end)}`;
-    if (preview) {
-      show(`Preview: a real request for ${text} would now be sent to the owners. Nothing was sent.`, 'good');
+    if (byEmail) {
+      const body = [
+        `Week: ${text}, ${week.start.slice(0, 4)}`,
+        `Cabins: ${$('bothCabins').checked ? 'both cabins' : 'main cabin'}`,
+        `Guests: ${$('guests').value}`,
+        `Name: ${$('name').value}`,
+        `Email: ${$('email').value}`,
+        `Phone: ${$('phone').value}`,
+        '', $('message').value
+      ].join('\r\n');
+      location.href = `mailto:${cfg.email}?subject=${encodeURIComponent('Booking request: ' + text)}&body=${encodeURIComponent(body)}`;
+      show(`Your email app should open with the request written out. Please press send there. If nothing opens, email ${cfg.email}.`, 'good');
       return;
     }
     $('send').disabled = true;
@@ -116,7 +125,10 @@
     await refresh();
   }
 
-  $('preview').hidden = !preview;
+  if (byEmail) {
+    $('send').textContent = 'Write the email';
+    $('step-ask').textContent = 'Your email comes straight to us. You pay nothing yet.';
+  }
   $('form').addEventListener('change', () => { show('', ''); update(); });
   $('form').addEventListener('submit', send);
   refresh();
