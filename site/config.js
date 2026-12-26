@@ -7,6 +7,8 @@ window.CABIN = {
   weekCount: 9,
   weeklyPrice: 3500,
   guestCabinPrice: 1000,
+  fridayPrice: 3000, // 6 nights, Friday to Thursday
+  fridayGuestCabinPrice: 860,
   maxGuests: 6,
   guestCabinGuests: 4
 };

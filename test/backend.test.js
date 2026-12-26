@@ -199,3 +199,14 @@ test('the emailed review link shows the request and takes an answer', () => {
   assert.equal(post({ review, key, answer: 'confirmed' }).status, 'confirmed');
   assert.equal(app.status(1), 'confirmed');
 });
+
+test('a Friday arrival is six nights at the six-night price and takes the whole week', () => {
+  const app = makeApp();
+  assert.equal(app.ask({ arrive: 'friday', guestCabin: true, guests: 9 }).ok, true);
+  assert.deepEqual(Array.from(app.rows[1]).slice(3, 7), ['2027-07-09', '2027-07-15', 'yes', '3860']);
+  assert.equal(app.weeks().weeks[1].open, false);
+  assert.equal(app.weeks().weeks[0].open, true);
+  assert.match(app.mail[0].subject, /July 9 to July 15/);
+  assert.equal(app.ask({ start: '2027-07-22', arrive: 'friday', email: 'kim@example.com' }).ok, true);
+  assert.equal(app.rows[2][6], '3000');
+});

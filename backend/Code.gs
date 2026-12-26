@@ -13,6 +13,8 @@ const SETTINGS = {
   holdHours: 48,
   weeklyPrice: 3500,
   guestCabinPrice: 1000,
+  fridayPrice: 3000,       // 6 nights, Friday to Thursday
+  fridayGuestCabinPrice: 860,
   maxGuests: 6,
   guestCabinGuests: 4,
   firstWeek: '2027-07-01', // a Thursday
@@ -84,6 +86,7 @@ function cleanRequest(raw, s) {
   const week = seasonWeeks(s).filter(function (w) { return w.start === raw.start; })[0];
   if (!week) throw new Error('Please choose one of the weeks on the page.');
   const guestCabin = raw.guestCabin === true;
+  const friday = raw.arrive === 'friday';
   const guests = Number(raw.guests);
   const limit = s.maxGuests + (guestCabin ? s.guestCabinGuests : 0);
   if (!Number.isInteger(guests) || guests < 1 || guests > limit) {
@@ -97,9 +100,10 @@ function cleanRequest(raw, s) {
     throw new Error('Please check your email address.');
   }
   return {
-    start: week.start, end: week.end, guestCabin: guestCabin, guests: guests,
+    start: friday ? addDays(week.start, 1) : week.start, end: week.end, guestCabin: guestCabin, guests: guests,
     name: name, email: email, phone: text(raw.phone, 40), message: text(raw.message, 1500),
-    total: s.weeklyPrice + (guestCabin ? s.guestCabinPrice : 0)
+    total: friday ? s.fridayPrice + (guestCabin ? s.fridayGuestCabinPrice : 0)
+      : s.weeklyPrice + (guestCabin ? s.guestCabinPrice : 0)
   };
 }
 
@@ -114,7 +118,7 @@ function esc(v) {
 /* ---------- Web app ---------- */
 
 function doGet() {
-  return json(function () { return { ok: true, weeks: getAvailability() }; });
+  return json(function () { return { ok: true, fridays: true, weeks: getAvailability() }; });
 }
 
 function doPost(e) {

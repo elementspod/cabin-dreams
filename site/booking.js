@@ -21,10 +21,16 @@
     const res = await fetch(cfg.bookingUrl);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
+    $('arrive').hidden = !data.fridays; // an older booking script only takes Thursdays
     return data.weeks;
   }
 
   const chosenWeek = () => weeks.find(w => w.start === document.querySelector('[name=week]:checked')?.value);
+
+  const friday = () => !$('arrive').hidden && $('friday').checked;
+  const arrival = week => friday() ? addDays(week.start, 1) : week.start;
+  const price = both => friday() ? cfg.fridayPrice + (both ? cfg.fridayGuestCabinPrice : 0)
+    : cfg.weeklyPrice + (both ? cfg.guestCabinPrice : 0);
 
   function drawWeeks() {
     const keep = chosenWeek()?.start;
@@ -32,13 +38,13 @@
       const label = document.createElement('label');
       const radio = document.createElement('input');
       const dates = document.createElement('span');
-      const price = document.createElement('span');
+      const state = document.createElement('span');
       Object.assign(radio, { type: 'radio', name: 'week', value: w.start, id: 'week-' + w.start, disabled: !w.open, required: true });
       radio.checked = w.open && w.start === keep;
       dates.textContent = `${day(w.start)} to ${day(w.end)}`;
-      price.textContent = byEmail ? '' : w.open ? 'Open' : 'Booked';
+      state.textContent = byEmail ? '' : w.open ? 'Open' : 'Booked';
       label.className = w.open ? '' : 'taken';
-      label.append(radio, dates, price);
+      label.append(radio, dates, state);
       return label;
     }));
     update();
@@ -53,8 +59,10 @@
       ? 'Both cabins: the guest cabin is taken this week'
       : `Both cabins, up to ${cfg.maxGuests + cfg.guestCabinGuests} guests`;
     $('guests').max = cfg.maxGuests + (both.checked ? cfg.guestCabinGuests : 0);
-    $('chosen').textContent = week ? `${day(week.start)} to ${day(week.end)}, before tax` : 'No week chosen yet';
-    $('total').textContent = week ? money(cfg.weeklyPrice + (both.checked ? cfg.guestCabinPrice : 0)) : '';
+    $('chosen').textContent = week ? `${day(arrival(week))} to ${day(week.end)}, before tax` : 'No week chosen yet';
+    $('total').textContent = week ? money(price(both.checked)) : '';
+    $('main-price').textContent = money(price(false));
+    $('both-price').textContent = money(price(true));
   }
 
   function show(text, kind) {
@@ -79,7 +87,7 @@
   async function send(event) {
     event.preventDefault();
     const week = chosenWeek();
-    const text = `${day(week.start)} to ${day(week.end)}`;
+    const text = `${day(arrival(week))} to ${day(week.end)}`;
     if (byEmail) {
       const body = [
         `Week: ${text}, ${week.start.slice(0, 4)}`,
@@ -103,6 +111,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           start: week.start,
+          arrive: friday() ? 'friday' : 'thursday',
           guestCabin: $('bothCabins').checked,
           guests: Number($('guests').value),
           name: $('name').value,

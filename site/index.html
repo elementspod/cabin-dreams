@@ -104,9 +104,13 @@
       <p id="weeks-note" role="status"></p>
     </fieldset>
     <div class="fields">
+      <div class="wide" id="arrive" role="radiogroup" aria-label="Arrival day" hidden>
+        <label class="check"><input type="radio" name="arrive" id="thursday" checked> <span>Arrive Thursday, 7 nights</span></label>
+        <label class="check"><input type="radio" name="arrive" id="friday"> <span>Arrive Friday, 6 nights</span></label>
+      </div>
       <div class="wide" role="radiogroup" aria-label="Cabins">
-        <label class="check"><input type="radio" name="cabins" id="mainOnly" checked> <span>Main cabin, up to 6 guests</span><b>$3,500</b></label>
-        <label class="check"><input type="radio" name="cabins" id="bothCabins"> <span id="both-text">Both cabins, up to 10 guests</span><b>$4,500</b></label>
+        <label class="check"><input type="radio" name="cabins" id="mainOnly" checked> <span>Main cabin, up to 6 guests</span><b id="main-price">$3,500</b></label>
+        <label class="check"><input type="radio" name="cabins" id="bothCabins"> <span id="both-text">Both cabins, up to 10 guests</span><b id="both-price">$4,500</b></label>
       </div>
       <label>Guests <input type="number" id="guests" min="1" max="6" value="2" required inputmode="numeric"></label>
       <label>Name <input id="name" autocomplete="name" maxlength="100" required></label>
