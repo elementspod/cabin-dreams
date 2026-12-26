@@ -1,0 +1,176 @@
+// Runs the real Code.gs with stand-ins for Google's services: node --test test/*.test.js
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const code = fs.readFileSync(path.join(__dirname, '../backend/Code.gs'), 'utf8');
+const ics = events => ['BEGIN:VCALENDAR', ...events.flatMap(([start, end, summary]) => [
+  'BEGIN:VEVENT', `DTSTART;VALUE=DATE:${start.replaceAll('-', '')}`,
+  `DTEND;VALUE=DATE:${end.replaceAll('-', '')}`, `SUMMARY:${summary}`, 'END:VEVENT'
+]), 'END:VCALENDAR'].join('\r\n');
+
+function makeApp() {
+  const feeds = { main: ics([]), guest: ics([]) };
+  const props = { AIRBNB_MAIN_ICS: 'main', AIRBNB_GUEST_ICS: 'guest', CALENDAR_ID: 'cal' };
+  const cache = {}, events = {}, mail = [];
+  const rows = [];
+  let n = 0;
+  const range = (r, c) => {
+    const api = {
+      setNumberFormat: () => api,
+      setValues: v => { rows[r - 1] = v[0].slice(); },
+      setValue: v => { rows[r - 1][c - 1] = v; }
+    };
+    return api;
+  };
+  const sheet = { getDataRange: () => ({ getValues: () => rows.map(r => r.slice()) }), getLastRow: () => rows.length, getRange: range };
+  const ctx = vm.createContext({
+    console: { error() {} },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) },
+    UrlFetchApp: { fetch: url => ({ getResponseCode: () => feeds[url] === null ? 503 : 200, getContentText: () => feeds[url] }) },
+    CalendarApp: { getCalendarById: () => ({
+      createAllDayEvent: (title, start, end) => { const id = 'e' + ++n; events[id] = { title, start, end }; return { getId: () => id }; },
+      getEventById: id => events[id] && { deleteEvent: () => { delete events[id]; } }
+    }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    SpreadsheetApp: { flush() {}, getActive: () => ({ getSheetByName: () => sheet }) },
+    MailApp: { sendEmail: m => mail.push(m) },
+    ScriptApp: { getService: () => ({ getUrl: () => 'https://example.test/exec' }) },
+    Session: { getScriptTimeZone: () => 'America/Winnipeg' },
+    Utilities: {
+      getUuid: () => crypto.randomUUID(),
+      computeHmacSha256Signature: (v, k) => crypto.createHmac('sha256', k).update(v).digest(),
+      base64EncodeWebSafe: b => b.toString('base64url'),
+      formatDate: d => d.toLocaleDateString('en-CA', { month: 'long', day: 'numeric' })
+    },
+    ContentService: { MimeType: { JSON: 'json' }, createTextOutput: t => ({ setMimeType: () => JSON.parse(t) }) }
+  });
+  vm.runInContext(code, ctx);
+  rows.push(vm.runInContext('COLUMNS.slice()', ctx));
+  const app = {
+    ctx, feeds, events, mail, rows,
+    weeks: () => { delete cache.weeks; return ctx.doGet({}); },
+    ask: extra => ctx.doPost({ postData: { contents: JSON.stringify({ start: '2027-07-08', guests: 4, dogs: 0, name: 'Sam', email: 'sam@example.com', ...extra }) } }),
+    status: i => rows[i][1],
+    answer: (i, a) => ctx.decide(rows[i][0], ctx.reviewKey(rows[i][0]), a)
+  };
+  return app;
+}
+
+test('offers nine Thursday weeks ending September 2', () => {
+  const { weeks } = makeApp().weeks();
+  assert.equal(weeks.length, 9);
+  assert.ok(weeks.every(w => new Date(w.start).getUTCDay() === 4 && w.open));
+  assert.equal(weeks[8].end, '2027-09-02');
+});
+
+test('an Airbnb booking closes its week only, and checkout day stays free', () => {
+  const app = makeApp();
+  app.feeds.main = ics([['2027-07-08', '2027-07-15', 'Reserved']]);
+  assert.deepEqual(Array.from(app.weeks().weeks, w => w.open).slice(0, 4), [true, false, true, true]);
+  assert.equal(app.ask().ok, false);
+  assert.equal(app.rows.length, 1);
+});
+
+test('dates blocked by hand on Airbnb are closed too', () => {
+  const app = makeApp();
+  app.feeds.main = ics([['2027-07-10', '2027-07-11', 'Airbnb (Not available)']]);
+  assert.equal(app.weeks().weeks[1].open, false);
+});
+
+test('a request holds the week, blocks a second guest and sends no guest name to Airbnb', () => {
+  const app = makeApp();
+  assert.equal(app.ask({ guestCabin: true, guests: 10 }).ok, true);
+  assert.equal(app.weeks().weeks[1].open, false);
+  assert.equal(app.ask({ email: 'kim@example.com' }).ok, false);
+  const [event] = Object.values(app.events);
+  assert.equal(event.title, 'Cabin Dreams direct booking');
+  assert.equal(event.end.getDate(), 15);
+  assert.equal(app.rows[1][6], '4500');
+  assert.equal(app.mail.length, 2);
+});
+
+test('confirming works after Airbnb echoes our own hold back', () => {
+  const app = makeApp();
+  app.ask();
+  app.feeds.main = ics([['2027-07-08', '2027-07-15', 'Airbnb (Not available)']]);
+  assert.match(app.answer(1, 'confirmed'), /^Confirmed/);
+  assert.equal(app.status(1), 'confirmed');
+});
+
+test('confirming is refused if Airbnb took a booking meanwhile', () => {
+  const app = makeApp();
+  app.ask();
+  app.feeds.main = ics([['2027-07-08', '2027-07-15', 'Reserved']]);
+  assert.match(app.answer(1, 'confirmed'), /^Not confirmed/);
+  assert.equal(app.status(1), 'requested');
+});
+
+test('declining opens the week again', () => {
+  const app = makeApp();
+  app.ask();
+  app.answer(1, 'declined');
+  assert.equal(Object.keys(app.events).length, 0);
+  assert.equal(app.weeks().weeks[1].open, true);
+});
+
+test('a hold ends after 48 hours', () => {
+  const app = makeApp();
+  app.ask();
+  app.rows[1][2] = new Date(Date.now() - 47 * 36e5).toISOString();
+  app.ctx.checkBookings();
+  assert.equal(app.status(1), 'requested');
+  app.rows[1][2] = new Date(Date.now() - 49 * 36e5).toISOString();
+  app.ctx.checkBookings();
+  assert.equal(app.status(1), 'expired');
+  assert.equal(app.weeks().weeks[1].open, true);
+});
+
+test('a double booking warns the owners once', () => {
+  const app = makeApp();
+  app.ask();
+  app.answer(1, 'confirmed');
+  app.feeds.main = ics([['2027-07-10', '2027-07-12', 'Reserved']]);
+  app.ctx.checkBookings();
+  app.ctx.checkBookings();
+  assert.equal(app.mail.filter(m => m.subject.startsWith('DOUBLE BOOKING')).length, 1);
+});
+
+test('nothing is offered when Airbnb cannot be read', () => {
+  for (const bad of [null, '<html>Sign in</html>']) {
+    const app = makeApp();
+    app.feeds.main = bad;
+    assert.equal(app.weeks().ok, false);
+    assert.equal(app.ask().ok, false);
+  }
+});
+
+test('the guest cabin ignores host blocks but not reservations', () => {
+  const app = makeApp();
+  app.feeds.guest = ics([['2027-07-01', '2027-09-01', 'Airbnb (Not available)']]);
+  assert.equal(app.weeks().weeks[1].guestCabin, true);
+  app.feeds.guest = ics([['2027-07-08', '2027-07-15', 'Reserved']]);
+  assert.equal(app.weeks().weeks[1].guestCabin, false);
+  assert.equal(app.ask({ guestCabin: true }).ok, false);
+  assert.equal(app.ask().ok, true);
+});
+
+test('bad requests are refused', () => {
+  const app = makeApp();
+  for (const bad of [{ start: '2027-07-09' }, { guests: 7 }, { guests: 0 }, { dogs: 3 }, { name: ' ' }, { email: 'a@b.ca,c@d.ca' }]) {
+    assert.equal(app.ask(bad).ok, false, JSON.stringify(bad));
+  }
+  assert.equal(app.mail.length, 0);
+});
+
+test('guest text cannot become a formula or HTML, and review links need the right key', () => {
+  const app = makeApp();
+  app.ask({ name: '=1+1', message: '<img src=x>' });
+  assert.equal(app.rows[1][7], "'=1+1");
+  assert.ok(app.mail.every(m => !m.htmlBody.includes('<img')));
+  assert.throws(() => app.ctx.decide(app.rows[1][0], 'wrong', 'confirmed'), /not valid/);
+});

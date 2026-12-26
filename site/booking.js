@@ -1,0 +1,124 @@
+{
+  const cfg = window.CABIN;
+  const preview = !cfg.bookingUrl;
+  const $ = id => document.getElementById(id);
+  const money = n => '$' + n.toLocaleString('en-CA');
+  let weeks = [];
+
+  // Dates are calendar days, so all date maths stays in UTC.
+  const addDays = (iso, n) => new Date(Date.parse(iso) + n * 864e5).toISOString().slice(0, 10);
+  const day = iso => new Date(iso).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+
+  function sampleWeeks() {
+    const booked = [2, 5];
+    const guestCabinTaken = [6];
+    return Array.from({ length: cfg.weekCount }, (_, i) => {
+      const start = addDays(cfg.firstWeek, i * 7);
+      return { start, end: addDays(start, 7), open: !booked.includes(i), guestCabin: !guestCabinTaken.includes(i) };
+    });
+  }
+
+  async function loadWeeks() {
+    if (preview) return sampleWeeks();
+    const res = await fetch(cfg.bookingUrl);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error);
+    return data.weeks;
+  }
+
+  const chosenWeek = () => weeks.find(w => w.start === document.querySelector('[name=week]:checked')?.value);
+
+  function drawWeeks() {
+    const keep = chosenWeek()?.start;
+    $('weeks').replaceChildren(...weeks.map(w => {
+      const label = document.createElement('label');
+      const radio = document.createElement('input');
+      const dates = document.createElement('span');
+      const price = document.createElement('span');
+      Object.assign(radio, { type: 'radio', name: 'week', value: w.start, id: 'week-' + w.start, disabled: !w.open, required: true });
+      radio.checked = w.open && w.start === keep;
+      dates.textContent = `${day(w.start)} to ${day(w.end)}`;
+      price.textContent = w.open ? money(cfg.weeklyPrice) : 'Booked';
+      label.className = w.open ? '' : 'taken';
+      label.append(radio, dates, price);
+      return label;
+    }));
+    update();
+  }
+
+  function update() {
+    const week = chosenWeek();
+    const box = $('guestCabin');
+    box.disabled = Boolean(week && !week.guestCabin);
+    if (box.disabled) box.checked = false;
+    box.nextElementSibling.textContent = box.disabled
+      ? 'The guest cabin is taken this week'
+      : `Add the guest cabin, ${money(cfg.guestCabinPrice)} a week`;
+    $('guests').max = cfg.maxGuests + (box.checked ? cfg.guestCabinGuests : 0);
+    $('chosen').textContent = week ? `${day(week.start)} to ${day(week.end)}, before tax` : 'No week chosen yet';
+    $('total').textContent = week ? money(cfg.weeklyPrice + (box.checked ? cfg.guestCabinPrice : 0)) : '';
+  }
+
+  function show(text, kind) {
+    $('result').textContent = text;
+    $('result').className = 'wide ' + kind;
+  }
+
+  async function refresh() {
+    try {
+      weeks = await loadWeeks();
+      $('weeks-note').textContent = weeks.some(w => w.open) ? '' : 'Every summer week is booked. Email us about other dates.';
+      $('send').disabled = false;
+      drawWeeks();
+    } catch (err) {
+      console.error(err);
+      $('weeks-note').textContent = `We can't load the calendar right now. Please email ${cfg.email} to book.`;
+      $('send').disabled = true;
+    }
+  }
+
+  async function send(event) {
+    event.preventDefault();
+    const week = chosenWeek();
+    const text = `${day(week.start)} to ${day(week.end)}`;
+    if (preview) {
+      show(`Preview: a real request for ${text} would now be sent to the owners. Nothing was sent.`, 'good');
+      return;
+    }
+    $('send').disabled = true;
+    show('Sending your request…', '');
+    try {
+      // Plain text keeps this a simple request, which Apps Script accepts from other sites.
+      const res = await fetch(cfg.bookingUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          start: week.start,
+          guestCabin: $('guestCabin').checked,
+          guests: Number($('guests').value),
+          dogs: Number($('dogs').value),
+          name: $('name').value,
+          email: $('email').value,
+          phone: $('phone').value,
+          message: $('message').value,
+          website: $('website').value
+        })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error);
+      $('form').reset();
+      show(`Thank you. We are holding ${text} for you and will email you within 48 hours.`, 'good');
+    } catch (err) {
+      console.error(err);
+      show(err instanceof TypeError || err instanceof SyntaxError
+        ? `We couldn't tell if your request went through. Please email ${cfg.email}.`
+        : err.message, 'bad');
+    }
+    await refresh();
+  }
+
+  $('preview').hidden = !preview;
+  $('form').addEventListener('change', () => { show('', ''); update(); });
+  $('form').addEventListener('submit', send);
+  refresh();
+}

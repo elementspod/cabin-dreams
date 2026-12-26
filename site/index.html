@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<title>Cabin Dreams</title>
+<meta name="claude:search" content="Website for Cabin Dreams, a mid-century cabin for rent at Falcon Lake, Manitoba. Visitors look at photos, pick a summer week, add the guest cabin and send a booking request. Orange and turquoise with large photos. A direct booking or vacation rental site.">
+<meta name="description" content="A mid-century cabin at Falcon Lake, Manitoba, two minutes' walk from the beach. Book a summer week directly with the owners.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<p id="preview" class="note" hidden>Preview only. The booked weeks shown are samples, and requests are not sent.</p>
+<header>
+  <a class="name" href="#top">Cabin Dreams</a>
+  <nav><a href="#cabin">The cabin</a><a href="#guest-cabin">Guest cabin</a><a href="#book">Book</a></nav>
+</header>
+
+<main id="top">
+<section class="hero">
+  <div>
+    <h1>A glass-fronted cabin in the spruce at Falcon Lake</h1>
+    <p>Three bedrooms, a stone fireplace and a big sunny deck, about two minutes' walk from the beach in Whiteshell Provincial Park, Manitoba.</p>
+    <a class="button" href="#book">See summer 2027 weeks</a>
+  </div>
+  <img src="img/hero.jpg" alt="The cabin in summer, with tall windows, a stone chimney and a deck facing the lawn" width="2000" height="1384">
+</section>
+
+<section class="facts band">
+  <p><b>6 guests</b> 10 with the guest cabin</p>
+  <p><b>3 bedrooms</b> one king and two doubles</p>
+  <p><b>2 bathrooms</b> one off the upstairs bedroom</p>
+  <p><b>2 dogs</b> welcome with you</p>
+</section>
+
+<section id="cabin" class="band">
+  <h2>Windows two storeys high</h2>
+  <p class="lead">The living room, dining table and kitchen share one tall room under the beams. The main bedroom is upstairs, with its own deck and bathroom.</p>
+  <div class="photos">
+    <img src="img/living.jpg" alt="Living room seen from above, with a leather sofa, stone fireplace and round dining table" loading="lazy">
+    <img src="img/lamps.jpg" alt="Globe lamps hanging above the kitchen and stairs" loading="lazy">
+    <img src="img/dining.jpg" alt="Round dining table in a corner of floor-to-ceiling windows" loading="lazy">
+    <img src="img/primary.jpg" alt="Upstairs bedroom with a king bed, cedar walls and glass doors to a deck" loading="lazy">
+    <img src="img/kitchen.jpg" alt="White kitchen with turquoise tile" loading="lazy">
+    <img src="img/bedroom.jpg" alt="Downstairs bedroom with cedar walls and a large abstract print" loading="lazy">
+    <img src="img/winter.jpg" alt="The cabin in snow" loading="lazy">
+  </div>
+</section>
+
+<section class="sauna band">
+  <h2>We're building a sauna</h2>
+  <p>It is planned to be ready for summer 2027. We'll post photos here when it's done.</p>
+</section>
+
+<section class="band details">
+  <div>
+    <h2>What's here</h2>
+    <ul>
+      <li>Wood fireplace, with firewood for indoor use</li>
+      <li>Full kitchen, drip coffee maker and French press</li>
+      <li>Barbecue and dining table on the deck</li>
+      <li>Fire pit (bring or buy campfire wood)</li>
+      <li>Screened porch</li>
+      <li>Air conditioning, washer and dryer</li>
+      <li>Two TVs, with an HDMI cable in the living room</li>
+      <li>Bottled drinking water</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Good to know</h2>
+    <ul>
+      <li>There is no wifi</li>
+      <li>Summer weeks run Thursday to Thursday</li>
+      <li>Check-in from 4 PM, checkout by 11 AM</li>
+      <li>Quiet hours are 10 PM to 8 AM</li>
+      <li>No smoking inside</li>
+      <li>Up to two dogs, on a leash outside. No cats</li>
+      <li>Private boat docking can be arranged. Ask us</li>
+    </ul>
+  </div>
+</section>
+
+<section id="guest-cabin" class="guest">
+  <img src="img/firepit.jpg" alt="The red guest cabin among birch trees, with a brick patio and fire pit in front" loading="lazy">
+  <div>
+    <h2>Bring four more</h2>
+    <p>The guest cabin sits across the fire pit from the main cabin. It is newly renovated, with two bedrooms, a kitchen and its own bathroom with a shower.</p>
+    <p><b>$1,000 a week</b> when you book the main cabin.</p>
+  </div>
+</section>
+
+<section id="book" class="band book">
+  <h2>Choose your week</h2>
+  <p class="lead">The main cabin is $3,500 a week in July and August 2027. Booking with us directly means no booking site service fee.</p>
+  <form id="form">
+    <fieldset>
+      <legend>Summer 2027, Thursday to Thursday</legend>
+      <div id="weeks"></div>
+      <p id="weeks-note" role="status"></p>
+    </fieldset>
+    <div class="fields">
+      <label class="check"><input type="checkbox" id="guestCabin"> <span>Add the guest cabin, $1,000 a week</span></label>
+      <label>Guests <input type="number" id="guests" min="1" max="6" value="2" required inputmode="numeric"></label>
+      <label>Dogs <select id="dogs"><option>0</option><option>1</option><option>2</option></select></label>
+      <label>Name <input id="name" autocomplete="name" maxlength="100" required></label>
+      <label>Email <input type="email" id="email" autocomplete="email" maxlength="150" required></label>
+      <label>Phone (optional) <input type="tel" id="phone" autocomplete="tel" maxlength="40"></label>
+      <label class="wide">Anything we should know? (optional) <textarea id="message" rows="3" maxlength="1500"></textarea></label>
+      <label class="trap" aria-hidden="true">Website <input id="website" tabindex="-1" autocomplete="off"></label>
+      <div class="wide total">
+        <p><span id="chosen">No week chosen yet</span><b id="total"></b></p>
+        <button id="send">Request this week</button>
+      </div>
+      <p id="result" class="wide" role="status"></p>
+    </div>
+  </form>
+  <ol class="steps">
+    <li><b>You ask.</b> We hold the week for 48 hours. You pay nothing yet.</li>
+    <li><b>We confirm.</b> You get an email with your dates and total within 48 hours.</li>
+    <li><b>You pay by Interac e-Transfer.</b> We email the payment details, including any tax.</li>
+  </ol>
+</section>
+</main>
+
+<footer class="band">
+  <p><b>Cabin Dreams</b><br>Falcon Lake, Manitoba</p>
+  <p>Questions, or other dates?<br><a id="mail" href="mailto:cabindreams19@gmail.com">cabindreams19@gmail.com</a></p>
+</footer>
+<script src="config.js"></script>
+<script src="booking.js"></script>
+</body>
+</html>
