@@ -12,8 +12,8 @@ const SETTINGS = {
   sheetName: 'Bookings',
   holdHours: 48,
   // thursday is 7 nights, friday is 6 nights. Both leave on Thursday.
-  prices: { thursday: { main: 3600, both: 4630 }, friday: { main: 3090, both: 3970 } },
-  returningPrices: { thursday: { main: 3400, both: 4370 }, friday: { main: 2910, both: 3740 } },
+  prices: { thursday: { main: 3200, both: 4050 }, friday: { main: 2770, both: 3470 } },
+  returningPrices: { thursday: { main: 3000, both: 3770 }, friday: { main: 2580, both: 3230 } },
   maxGuests: 6,
   guestCabinGuests: 4,
   firstWeek: '2027-07-01', // a Thursday
