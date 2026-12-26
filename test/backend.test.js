@@ -13,8 +13,8 @@ const ics = events => ['BEGIN:VCALENDAR', ...events.flatMap(([start, end, summar
 ]), 'END:VCALENDAR'].join('\r\n');
 
 function makeApp() {
-  const feeds = { main: ics([]), guest: ics([]) };
-  const props = { AIRBNB_MAIN_ICS: 'main', AIRBNB_GUEST_ICS: 'guest', CALENDAR_ID: 'cal' };
+  const feeds = { main: ics([]), guest: ics([]), both: ics([]) };
+  const props = { AIRBNB_MAIN_ICS: 'main', AIRBNB_GUEST_ICS: 'guest', AIRBNB_BOTH_ICS: 'both', CALENDAR_ID: 'cal' };
   const cache = {}, events = {}, mail = [];
   const rows = [];
   let n = 0;
@@ -157,6 +157,16 @@ test('the guest cabin ignores host blocks but not reservations', () => {
   assert.equal(app.weeks().weeks[1].guestCabin, false);
   assert.equal(app.ask({ guestCabin: true }).ok, false);
   assert.equal(app.ask().ok, true);
+});
+
+test('a booking of the 10-guest listing closes the week, but a block on it does not', () => {
+  const app = makeApp();
+  app.feeds.both = ics([['2027-07-08', '2027-07-15', 'Airbnb (Not available)']]);
+  assert.equal(app.weeks().weeks[1].open, true);
+  app.ask();
+  app.feeds.both = ics([['2027-07-08', '2027-07-15', 'Reserved']]);
+  assert.match(app.answer(1, 'confirmed'), /^Not confirmed/);
+  assert.equal(app.weeks().weeks[1].guestCabin, false);
 });
 
 test('bad requests are refused', () => {

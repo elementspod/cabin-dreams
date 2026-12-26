@@ -58,12 +58,15 @@ legend{padding:0;margin-bottom:8px;font-weight:600}
 #weeks label:has(:checked){background:var(--floor);color:#1d0a04;font-weight:600}
 #weeks label.taken{color:#75665f;cursor:default;background:none}
 #weeks label.taken span:first-of-type{text-decoration:line-through}
-input[type=radio],input[type=checkbox]{width:22px;height:22px;margin:0;accent-color:var(--deep)}
+input[type=radio]{width:22px;height:22px;margin:0;accent-color:var(--deep)}
 .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-content:start}
 .fields label{display:block;font-weight:500}
-.fields label.check{grid-column:1/-1;display:flex;gap:12px;align-items:center;min-height:52px;padding:10px 14px;background:#fff1e4}
-.fields input:not([type=checkbox]),select,textarea{display:block;width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #8a7a72;border-radius:3px;background:#fff;color:inherit;font:17px/1.4 Jost,Futura,sans-serif}
+.fields label.check{display:flex;margin-bottom:6px;cursor:pointer;gap:12px;align-items:center;min-height:52px;padding:10px 14px;background:#fff1e4}
+.fields input:not([type=radio]),select,textarea{display:block;width:100%;min-height:48px;margin-top:4px;padding:10px 12px;border:1px solid #8a7a72;border-radius:3px;background:#fff;color:inherit;font:17px/1.4 Jost,Futura,sans-serif}
 .wide{grid-column:1/-1}
+.check b{margin-left:auto}
+.check:has(:checked){outline:2px solid var(--floor)}
+.check:has(:disabled){color:#75665f;cursor:default}
 .trap{position:absolute;left:-9999px}
 .total{padding-top:16px;border-top:2px solid var(--ink)}
 .total p{display:flex;justify-content:space-between;gap:16px;align-items:baseline;font-size:19px}

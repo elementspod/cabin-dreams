@@ -87,7 +87,8 @@ function cleanRequest(raw, s) {
   const guests = Number(raw.guests);
   const limit = s.maxGuests + (guestCabin ? s.guestCabinGuests : 0);
   if (!Number.isInteger(guests) || guests < 1 || guests > limit) {
-    throw new Error('We can host up to ' + limit + ' guests for this booking.');
+    throw new Error(guestCabin ? 'We can host up to ' + limit + ' guests in both cabins.'
+      : 'The main cabin takes up to ' + limit + ' guests. Please choose both cabins for a larger group.');
   }
   const dogs = Number(raw.dogs || 0);
   if (!Number.isInteger(dogs) || dogs < 0 || dogs > s.maxDogs) {
@@ -171,7 +172,7 @@ function loadOutsideCalendars() {
     names.forEach(function (name) {
       const url = props.getProperty(name);
       if (!url) {
-        if (name === required) throw new Error('The booking calendar is not set up yet.');
+        if (required.indexOf(name) >= 0) throw new Error('The booking calendar is not set up yet.');
         return;
       }
       const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
@@ -182,9 +183,12 @@ function loadOutsideCalendars() {
     });
     return events;
   };
+  // The listing for both cabins can be blocked just because one cabin is, so only its
+  // reservations count. Each one takes the main cabin and the guest cabin.
+  const both = load(['AIRBNB_BOTH_ICS', 'VRBO_BOTH_ICS'], ['AIRBNB_BOTH_ICS']).filter(isReservation);
   return {
-    main: load(['AIRBNB_MAIN_ICS', 'VRBO_MAIN_ICS'], 'AIRBNB_MAIN_ICS'),
-    guest: load(['AIRBNB_GUEST_ICS', 'VRBO_GUEST_ICS'], 'AIRBNB_GUEST_ICS')
+    main: load(['AIRBNB_MAIN_ICS', 'VRBO_MAIN_ICS'], ['AIRBNB_MAIN_ICS']).concat(both),
+    guest: load(['AIRBNB_GUEST_ICS', 'VRBO_GUEST_ICS'], []).concat(both)
   };
 }
 
@@ -409,7 +413,7 @@ function weekText(b) {
 }
 
 function detailsHtml(b) {
-  return '<ul><li>Main cabin' + (b.guestCabin ? ' and guest cabin' : '') + '</li><li>Total: $' +
+  return '<ul><li>Main cabin' + (b.guestCabin ? ' and guest cabin' : ' only') + '</li><li>Total: $' +
     Number(b.total).toLocaleString('en-CA') + ' CAD</li><li>Guests: ' + esc(b.guests) + '</li><li>Dogs: ' +
     esc(b.dogs) + '</li>' + (b.message ? '<li>Message: ' + esc(b.message) + '</li>' : '') + '</ul>';
 }

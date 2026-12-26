@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cabin Dreams</title>
-<meta name="claude:search" content="Website for Cabin Dreams, a mid-century cabin for rent at Falcon Lake, Manitoba. Visitors look at photos, pick a summer week, add the guest cabin and send a booking request. Orange and turquoise with large photos. A direct booking or vacation rental site.">
+<meta name="claude:search" content="Website for Cabin Dreams, a mid-century cabin for rent at Falcon Lake, Manitoba. Visitors look at photos, pick a summer week, choose one or both cabins and send a booking request. Orange and turquoise with large photos. A direct booking or vacation rental site.">
 <meta name="description" content="A mid-century cabin at Falcon Lake, Manitoba, two minutes' walk from the beach. Book a summer week directly with the owners.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap">
@@ -27,7 +27,7 @@
 </section>
 
 <section class="facts band">
-  <p><b>6 guests</b> 10 with the guest cabin</p>
+  <p><b>6 guests</b> or 10 with both cabins</p>
   <p><b>3 bedrooms</b> one king and two doubles</p>
   <p><b>2 bathrooms</b> one off the upstairs bedroom</p>
   <p><b>2 dogs</b> welcome with you</p>
@@ -85,13 +85,13 @@
   <div>
     <h2>Bring four more</h2>
     <p>The guest cabin sits across the fire pit from the main cabin. It is newly renovated, with two bedrooms, a kitchen and its own bathroom with a shower.</p>
-    <p><b>$1,000 a week</b> when you book the main cabin.</p>
+    <p>It is only rented together with the main cabin. <b>Both cabins are $4,500 a week</b> for up to 10 guests.</p>
   </div>
 </section>
 
 <section id="book" class="band book">
   <h2>Choose your week</h2>
-  <p class="lead">The main cabin is $3,500 a week in July and August 2027. Booking with us directly means no booking site service fee.</p>
+  <p class="lead">In July and August 2027, the main cabin is $3,500 a week for up to 6 guests. For 7 to 10 guests you get both cabins, for $4,500 a week. Booking with us directly means no booking site service fee.</p>
   <form id="form">
     <fieldset>
       <legend>Summer 2027, Thursday to Thursday</legend>
@@ -99,7 +99,10 @@
       <p id="weeks-note" role="status"></p>
     </fieldset>
     <div class="fields">
-      <label class="check"><input type="checkbox" id="guestCabin"> <span>Add the guest cabin, $1,000 a week</span></label>
+      <div class="wide" role="radiogroup" aria-label="Cabins">
+        <label class="check"><input type="radio" name="cabins" id="mainOnly" checked> <span>Main cabin, up to 6 guests</span><b>$3,500</b></label>
+        <label class="check"><input type="radio" name="cabins" id="bothCabins"> <span id="both-text">Both cabins, up to 10 guests</span><b>$4,500</b></label>
+      </div>
       <label>Guests <input type="number" id="guests" min="1" max="6" value="2" required inputmode="numeric"></label>
       <label>Dogs <select id="dogs"><option>0</option><option>1</option><option>2</option></select></label>
       <label>Name <input id="name" autocomplete="name" maxlength="100" required></label>

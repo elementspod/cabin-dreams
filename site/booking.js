@@ -38,7 +38,7 @@
       Object.assign(radio, { type: 'radio', name: 'week', value: w.start, id: 'week-' + w.start, disabled: !w.open, required: true });
       radio.checked = w.open && w.start === keep;
       dates.textContent = `${day(w.start)} to ${day(w.end)}`;
-      price.textContent = w.open ? money(cfg.weeklyPrice) : 'Booked';
+      price.textContent = w.open ? 'Open' : 'Booked';
       label.className = w.open ? '' : 'taken';
       label.append(radio, dates, price);
       return label;
@@ -48,15 +48,15 @@
 
   function update() {
     const week = chosenWeek();
-    const box = $('guestCabin');
-    box.disabled = Boolean(week && !week.guestCabin);
-    if (box.disabled) box.checked = false;
-    box.nextElementSibling.textContent = box.disabled
-      ? 'The guest cabin is taken this week'
-      : `Add the guest cabin, ${money(cfg.guestCabinPrice)} a week`;
-    $('guests').max = cfg.maxGuests + (box.checked ? cfg.guestCabinGuests : 0);
+    const both = $('bothCabins');
+    both.disabled = Boolean(week && !week.guestCabin);
+    if (both.disabled) $('mainOnly').checked = true;
+    $('both-text').textContent = both.disabled
+      ? 'Both cabins: the guest cabin is taken this week'
+      : `Both cabins, up to ${cfg.maxGuests + cfg.guestCabinGuests} guests`;
+    $('guests').max = cfg.maxGuests + (both.checked ? cfg.guestCabinGuests : 0);
     $('chosen').textContent = week ? `${day(week.start)} to ${day(week.end)}, before tax` : 'No week chosen yet';
-    $('total').textContent = week ? money(cfg.weeklyPrice + (box.checked ? cfg.guestCabinPrice : 0)) : '';
+    $('total').textContent = week ? money(cfg.weeklyPrice + (both.checked ? cfg.guestCabinPrice : 0)) : '';
   }
 
   function show(text, kind) {
@@ -94,7 +94,7 @@
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           start: week.start,
-          guestCabin: $('guestCabin').checked,
+          guestCabin: $('bothCabins').checked,
           guests: Number($('guests').value),
           dogs: Number($('dogs').value),
           name: $('name').value,
