@@ -158,11 +158,13 @@ test('the guest cabin ignores host blocks but not reservations', () => {
   assert.equal(app.ask().ok, true);
 });
 
-test('a booking of the 10-guest listing closes the week, but a block on it does not', () => {
+test('a booking of the 10-guest listing closes the week, and a block on it only stops both cabins', () => {
   const app = makeApp();
   app.feeds.both = ics([['2027-07-08', '2027-07-15', 'Airbnb (Not available)']]);
   assert.equal(app.weeks().weeks[1].open, true);
-  app.ask();
+  assert.equal(app.weeks().weeks[1].guestCabin, false);
+  assert.equal(app.ask({ guestCabin: true }).ok, false);
+  assert.equal(app.ask().ok, true);
   app.feeds.both = ics([['2027-07-08', '2027-07-15', 'Reserved']]);
   assert.match(app.answer(1, 'confirmed'), /^Not confirmed/);
   assert.equal(app.weeks().weeks[1].guestCabin, false);

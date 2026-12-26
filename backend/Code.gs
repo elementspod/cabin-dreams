@@ -154,7 +154,7 @@ function getAvailability() {
       start: w.start,
       end: w.end,
       open: !outside.main.concat(bookings).some(function (x) { return overlaps(w, x); }),
-      guestCabin: !outside.guest.filter(isReservation).some(function (x) { return overlaps(w, x); })
+      guestCabin: !outside.guest.some(function (x) { return overlaps(w, x); })
     };
   });
   cache.put('weeks', JSON.stringify(weeks), 300);
@@ -183,12 +183,12 @@ function loadOutsideCalendars() {
     });
     return events;
   };
-  // The listing for both cabins can be blocked just because one cabin is, so only its
-  // reservations count. Each one takes the main cabin and the guest cabin.
-  const both = load(['AIRBNB_BOTH_ICS', 'VRBO_BOTH_ICS'], ['AIRBNB_BOTH_ICS']).filter(isReservation);
+  // A reservation of the listing for both cabins also takes the main cabin. A block on it
+  // only means the two can't be rented together.
+  const both = load(['AIRBNB_BOTH_ICS', 'VRBO_BOTH_ICS'], ['AIRBNB_BOTH_ICS']);
   return {
-    main: load(['AIRBNB_MAIN_ICS', 'VRBO_MAIN_ICS'], ['AIRBNB_MAIN_ICS']).concat(both),
-    guest: load(['AIRBNB_GUEST_ICS', 'VRBO_GUEST_ICS'], []).concat(both)
+    main: load(['AIRBNB_MAIN_ICS', 'VRBO_MAIN_ICS'], ['AIRBNB_MAIN_ICS']).concat(both.filter(isReservation)),
+    guest: load(['AIRBNB_GUEST_ICS', 'VRBO_GUEST_ICS'], []).filter(isReservation).concat(both)
   };
 }
 
@@ -207,7 +207,7 @@ function requestBooking(raw) {
       CacheService.getScriptCache().remove('weeks');
       throw new Error('Sorry, that week has just been taken. Please choose another.');
     }
-    if (r.guestCabin && outside.guest.filter(isReservation).some(function (x) { return overlaps(r, x); })) {
+    if (r.guestCabin && outside.guest.some(function (x) { return overlaps(r, x); })) {
       throw new Error('Sorry, the guest cabin is taken that week. The main cabin is still open.');
     }
 
