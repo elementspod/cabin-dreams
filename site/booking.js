@@ -96,7 +96,6 @@
           start: week.start,
           guestCabin: $('bothCabins').checked,
           guests: Number($('guests').value),
-          dogs: Number($('dogs').value),
           name: $('name').value,
           email: $('email').value,
           phone: $('phone').value,

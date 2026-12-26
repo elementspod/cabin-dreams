@@ -14,14 +14,13 @@ const SETTINGS = {
   guestCabinPrice: 1000,
   maxGuests: 6,
   guestCabinGuests: 4,
-  maxDogs: 2,
   firstWeek: '2027-07-01', // a Thursday
   weekCount: 9,            // the last checkout is 2027-09-02
   maxOpenRequests: 6       // stops someone blocking the whole summer with fake requests
 };
 
 const COLUMNS = ['id', 'status', 'created', 'start', 'end', 'guestCabin', 'total', 'name',
-  'email', 'phone', 'guests', 'dogs', 'message', 'eventId', 'warned'];
+  'email', 'phone', 'guests', 'message', 'eventId', 'warned'];
 
 /* ---------- Dates and calendars (no Google services) ---------- */
 
@@ -90,10 +89,6 @@ function cleanRequest(raw, s) {
     throw new Error(guestCabin ? 'We can host up to ' + limit + ' guests in both cabins.'
       : 'The main cabin takes up to ' + limit + ' guests. Please choose both cabins for a larger group.');
   }
-  const dogs = Number(raw.dogs || 0);
-  if (!Number.isInteger(dogs) || dogs < 0 || dogs > s.maxDogs) {
-    throw new Error('We can host up to ' + s.maxDogs + ' dogs.');
-  }
   const name = text(raw.name, 100).replace(/[\r\n]+/g, ' ');
   const email = text(raw.email, 150);
   if (!name) throw new Error('Please enter your name.');
@@ -101,7 +96,7 @@ function cleanRequest(raw, s) {
     throw new Error('Please check your email address.');
   }
   return {
-    start: week.start, end: week.end, guestCabin: guestCabin, guests: guests, dogs: dogs,
+    start: week.start, end: week.end, guestCabin: guestCabin, guests: guests,
     name: name, email: email, phone: text(raw.phone, 40), message: text(raw.message, 1500),
     total: s.weeklyPrice + (guestCabin ? s.guestCabinPrice : 0)
   };
@@ -414,8 +409,8 @@ function weekText(b) {
 
 function detailsHtml(b) {
   return '<ul><li>Main cabin' + (b.guestCabin ? ' and guest cabin' : ' only') + '</li><li>Total: $' +
-    Number(b.total).toLocaleString('en-CA') + ' CAD</li><li>Guests: ' + esc(b.guests) + '</li><li>Dogs: ' +
-    esc(b.dogs) + '</li>' + (b.message ? '<li>Message: ' + esc(b.message) + '</li>' : '') + '</ul>';
+    Number(b.total).toLocaleString('en-CA') + ' CAD</li><li>Guests: ' + esc(b.guests) + '</li>' +
+     (b.message ? '<li>Message: ' + esc(b.message) + '</li>' : '') + '</ul>';
 }
 
 function emailOwners(subject, html, replyTo) {

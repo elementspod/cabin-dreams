@@ -54,7 +54,7 @@ function makeApp() {
   const app = {
     ctx, feeds, events, mail, rows,
     weeks: () => { delete cache.weeks; return ctx.doGet({}); },
-    ask: extra => ctx.doPost({ postData: { contents: JSON.stringify({ start: '2027-07-08', guests: 4, dogs: 0, name: 'Sam', email: 'sam@example.com', ...extra }) } }),
+    ask: extra => ctx.doPost({ postData: { contents: JSON.stringify({ start: '2027-07-08', guests: 4, name: 'Sam', email: 'sam@example.com', ...extra }) } }),
     status: i => rows[i][1],
     answer: (i, a) => ctx.decide(rows[i][0], ctx.reviewKey(rows[i][0]), a)
   };
@@ -171,7 +171,7 @@ test('a booking of the 10-guest listing closes the week, but a block on it does 
 
 test('bad requests are refused', () => {
   const app = makeApp();
-  for (const bad of [{ start: '2027-07-09' }, { guests: 7 }, { guests: 0 }, { dogs: 3 }, { name: ' ' }, { email: 'a@b.ca,c@d.ca' }]) {
+  for (const bad of [{ start: '2027-07-09' }, { guests: 7 }, { guests: 0 }, { name: ' ' }, { email: 'a@b.ca,c@d.ca' }]) {
     assert.equal(app.ask(bad).ok, false, JSON.stringify(bad));
   }
   assert.equal(app.mail.length, 0);
