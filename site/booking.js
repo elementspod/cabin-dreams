@@ -77,7 +77,7 @@
       ? 'Both cabins: the guest cabin is taken this week'
       : `Both cabins, up to ${cfg.maxGuests + cfg.guestCabinGuests} guests`;
     $('guests').max = cfg.maxGuests + (both.checked ? cfg.guestCabinGuests : 0);
-    $('chosen').textContent = week ? `${day(week.start)} to ${day(week.end)}, before tax` : 'No week chosen yet';
+    $('chosen').textContent = week ? `${day(week.start)} to ${day(week.end)}` : 'No week chosen yet';
     $('total').textContent = week ? money(price(both.checked)) : '';
     $('main-price').textContent = money(price(false));
     $('both-price').textContent = money(price(true));
