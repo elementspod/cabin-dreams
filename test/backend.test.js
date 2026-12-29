@@ -95,7 +95,7 @@ test('a request holds the week, blocks a second guest and sends no guest name to
   const [event] = Object.values(app.events);
   assert.equal(event.title, 'Cabin Dreams direct booking');
   assert.equal(event.end.getDate(), 15);
-  assert.equal(app.rows[1][6], '4800');
+  assert.equal(app.rows[1][6], '4499');
   assert.equal(app.mail.length, 2);
 });
 
@@ -200,7 +200,7 @@ test('the emailed review link shows the request and takes an answer', () => {
   const post = body => app.ctx.doPost({ postData: { contents: JSON.stringify(body) } });
   const shown = post({ review, key });
   assert.equal(shown.status, 'requested');
-  assert.equal(shown.total, '$4,800 CAD (For a returning or referred guest: $4,500 CAD)');
+  assert.equal(shown.total, '$4,499 CAD (For a returning or referred guest: $4,000 CAD)');
   assert.equal(app.status(1), 'requested');
   assert.equal(post({ review, key: 'wrong', answer: 'confirmed' }).ok, false);
   assert.equal(app.status(1), 'requested');
@@ -208,23 +208,23 @@ test('the emailed review link shows the request and takes an answer', () => {
   assert.equal(app.status(1), 'confirmed');
 });
 
-test('a Friday arrival is six nights at the six-night price and takes the whole week', () => {
+test('a Friday arrival is six nights at the weekly price and takes the whole week', () => {
   const app = makeApp();
   assert.equal(app.ask({ arrive: 'friday', guestCabin: true, guests: 9 }).ok, true);
-  assert.deepEqual(Array.from(app.rows[1]).slice(3, 7), ['2027-07-09', '2027-07-15', 'yes', '4600']);
+  assert.deepEqual(Array.from(app.rows[1]).slice(3, 7), ['2027-07-09', '2027-07-15', 'yes', '4499']);
   assert.equal(app.weeks().weeks[1].open, false);
   assert.equal(app.weeks().weeks[0].open, true);
   assert.match(app.mail[0].subject, /July 9 to July 15/);
   assert.equal(app.ask({ start: '2027-07-22', arrive: 'friday', email: 'kim@example.com' }).ok, true);
-  assert.equal(app.rows[2][6], '3400');
+  assert.equal(app.rows[2][6], '3399');
 });
 
 test('only the owners see the returning guest price', () => {
   const app = makeApp();
   app.ask({ guestCabin: true, guests: 8, arrive: 'friday' });
-  assert.match(app.mail[0].htmlBody, /returning or referred guest: \$4,300 CAD/);
-  assert.doesNotMatch(app.mail[1].htmlBody, /4,300/);
-  assert.match(app.mail[1].htmlBody, /\$4,600 CAD/);
+  assert.match(app.mail[0].htmlBody, /returning or referred guest: \$4,000 CAD/);
+  assert.doesNotMatch(app.mail[1].htmlBody, /4,000/);
+  assert.match(app.mail[1].htmlBody, /\$4,499 CAD/);
 });
 
 test('an event the owners add to the calendar closes both cabins for that week only', () => {

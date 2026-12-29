@@ -7,8 +7,8 @@ window.CABIN = {
   weekCount: 9,
   // Closed weeks that show "Reserved" instead of "Booked", by start date.
   reservedWeeks: ['2027-08-05'],
-  weeklyPrice: 3600,
-  guestCabinPrice: 1200,
+  weeklyPrice: 3399,
+  guestCabinPrice: 1100,
   maxGuests: 6,
   guestCabinGuests: 4
 };
