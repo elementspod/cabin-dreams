@@ -5,8 +5,7 @@
   const money = n => '$' + n.toLocaleString('en-CA');
   let weeks = [];
   let prices = {
-    thursday: { main: cfg.weeklyPrice, both: cfg.weeklyPrice + cfg.guestCabinPrice },
-    friday: { main: cfg.fridayPrice, both: cfg.fridayPrice + cfg.fridayGuestCabinPrice }
+    thursday: { main: cfg.weeklyPrice, both: cfg.weeklyPrice + cfg.guestCabinPrice }
   };
 
   // Dates are calendar days, so all date maths stays in UTC.
@@ -25,8 +24,6 @@
     const res = await fetch(cfg.bookingUrl);
     const data = await res.json();
     if (!data.ok) throw new Error(data.error);
-    $('arrive').hidden = !data.fridays; // an older booking script only takes Thursdays
-    if (data.fridays) $('weeks-title').textContent = 'Summer 2027, checkout on Thursday';
     if (data.prices) prices = data.prices;
     for (const el of document.querySelectorAll('[data-price]')) el.textContent = money(prices.thursday[el.dataset.price]);
     return data.weeks;
@@ -34,9 +31,7 @@
 
   const chosenWeek = () => weeks.find(w => w.start === document.querySelector('[name=week]:checked')?.value);
 
-  const friday = () => !$('arrive').hidden && $('friday').checked;
-  const arrival = week => friday() ? addDays(week.start, 1) : week.start;
-  const price = both => prices[friday() ? 'friday' : 'thursday'][both ? 'both' : 'main'];
+  const price = both => prices.thursday[both ? 'both' : 'main'];
 
   // Apps Script accepts plain text posts from other sites without a preflight request.
   async function post(body) {
@@ -82,7 +77,7 @@
       ? 'Both cabins: the guest cabin is taken this week'
       : `Both cabins, up to ${cfg.maxGuests + cfg.guestCabinGuests} guests`;
     $('guests').max = cfg.maxGuests + (both.checked ? cfg.guestCabinGuests : 0);
-    $('chosen').textContent = week ? `${day(arrival(week))} to ${day(week.end)}, before tax` : 'No week chosen yet';
+    $('chosen').textContent = week ? `${day(week.start)} to ${day(week.end)}, before tax` : 'No week chosen yet';
     $('total').textContent = week ? money(price(both.checked)) : '';
     $('main-price').textContent = money(price(false));
     $('both-price').textContent = money(price(true));
@@ -110,7 +105,7 @@
   async function send(event) {
     event.preventDefault();
     const week = chosenWeek();
-    const text = `${day(arrival(week))} to ${day(week.end)}`;
+    const text = `${day(week.start)} to ${day(week.end)}`;
     if (byEmail) {
       const body = [
         `Week: ${text}, ${week.start.slice(0, 4)}`,
@@ -130,7 +125,6 @@
     try {
       await post({
         start: week.start,
-        arrive: friday() ? 'friday' : 'thursday',
         guestCabin: $('bothCabins').checked,
         guests: Number($('guests').value),
         name: $('name').value,
