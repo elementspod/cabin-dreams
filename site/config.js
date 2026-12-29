@@ -5,6 +5,8 @@ window.CABIN = {
   email: 'cabindreams19@gmail.com',
   firstWeek: '2027-07-01',
   weekCount: 9,
+  // Closed weeks that show "Reserved" instead of "Booked", by start date.
+  reservedWeeks: ['2027-08-05'],
   weeklyPrice: 3600,
   guestCabinPrice: 1200,
   maxGuests: 6,

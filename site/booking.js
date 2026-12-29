@@ -60,7 +60,7 @@
       Object.assign(radio, { type: 'radio', name: 'week', value: w.start, id: 'week-' + w.start, disabled: !w.open, required: true });
       radio.checked = w.open && w.start === keep;
       dates.textContent = `${day(w.start)} to ${day(w.end)}`;
-      state.textContent = byEmail ? '' : w.open ? 'Open' : 'Booked';
+      state.textContent = byEmail ? '' : w.open ? 'Open' : cfg.reservedWeeks.includes(w.start) ? 'Reserved' : 'Booked';
       label.className = w.open ? '' : 'taken';
       label.append(radio, dates, state);
       return label;
